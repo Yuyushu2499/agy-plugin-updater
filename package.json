@@ -1,0 +1,41 @@
+{
+  "name": "agy-plugin-updater",
+  "version": "0.1.0",
+  "description": "Check, audit, and safely update third-party and custom Google Antigravity plugins.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Yuyushu2499",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Yuyushu2499/agy-plugin-updater.git"
+  },
+  "homepage": "https://github.com/Yuyushu2499/agy-plugin-updater#readme",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "bin": {
+    "agy-plugin-updater": "./scripts/cli.mjs"
+  },
+  "files": [
+    "plugin.json",
+    "scripts/",
+    "skills/",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "scan": "node ./scripts/cli.mjs scan",
+    "audit": "node ./scripts/cli.mjs audit",
+    "check": "node ./scripts/cli.mjs check"
+  },
+  "keywords": [
+    "antigravity",
+    "google-antigravity",
+    "plugin",
+    "updater",
+    "cli",
+    "skill"
+  ]
+}
