@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkPlugins } from './checker.mjs';
-import { generateConfigTemplate, initConfigFile } from './config.mjs';
+import { generateConfigTemplate, initConfigFile, isSameFsPath } from './config.mjs';
 import { scanPlugins } from './scanner.mjs';
 import { updatePlugins } from './updater.mjs';
 
@@ -507,9 +507,9 @@ export async function runCli(argv, io = {}) {
 let isDirectRun = false;
 if (process.argv[1]) {
   try {
-    isDirectRun = fs.realpathSync(process.argv[1]) === fs.realpathSync(__filename);
+    isDirectRun = isSameFsPath(fs.realpathSync(process.argv[1]), fs.realpathSync(__filename));
   } catch {
-    isDirectRun = path.resolve(process.argv[1]) === __filename;
+    isDirectRun = isSameFsPath(process.argv[1], __filename);
   }
 }
 

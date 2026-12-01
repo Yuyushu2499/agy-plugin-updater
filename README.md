@@ -5,7 +5,7 @@
 面向 **Google Antigravity** 社区的开源插件巡检、体检与安全更新工具，专门填补 Antigravity **仅自动更新官方 Marketplace 插件、不更新本机手动安装的第三方/自定义插件** 的空白。
 
 - **1× 标准配额 & 0 常驻底座税**：本仓库严格**不包含**任何 `agents/*.md`、`rules/`、`hooks.json` 或 `mcp_config.json`，全部由默认 Agent 执行，绝不触发 Antigravity `>= 1.5.17` 自定义 Agent 4× 扣额，也不增加日常对话 Token 底座税。
-- **零第三方运行时依赖**：基于 Node.js >= 18 纯 ESM 与内置标准库构建，兼容 macOS / Linux / Windows。
+- **零第三方运行时依赖**：基于 Node.js >= 18 纯 ESM 与内置标准库构建；已在 **macOS** 实机验证，Linux / Windows 按跨平台标准实现（理论兼容，尚未在真机实测）。
 - **双形态兼容**：同时支持作为 Antigravity 原生 Plugin 挂载、通过 `npx skills add` 安装为 Skill，或在终端以 0-Token CLI 独立运行。
 
 ---
@@ -29,18 +29,19 @@
 
 ## 安装方式
 
-### 1. 原生 Antigravity Plugin 安装（推荐，软链接入）
+### 1. 原生 Antigravity Plugin 安装（推荐）
+
+**macOS（已实测） / Linux（理论兼容）**——通过软链挂载（仓库更新即同步）：
 
 ```bash
 git clone https://github.com/Yuyushu2499/agy-plugin-updater.git ~/projects/agy-plugin-updater
 ln -s ~/projects/agy-plugin-updater ~/.gemini/config/plugins/agy-plugin-updater
 ```
 
-Windows (PowerShell，管理员或开启开发者模式)：
+**Windows（理论兼容，尚未在真机实测）**——推荐直接克隆到插件目录（无需管理员软链权限）：
 
 ```powershell
-git clone https://github.com/Yuyushu2499/agy-plugin-updater.git "$HOME\projects\agy-plugin-updater"
-New-Item -ItemType SymbolicLink -Path "$HOME\.gemini\config\plugins\agy-plugin-updater" -Target "$HOME\projects\agy-plugin-updater"
+git clone https://github.com/Yuyushu2499/agy-plugin-updater.git "$HOME\.gemini\config\plugins\agy-plugin-updater"
 ```
 
 ### 2. 通过 `npx skills add` 安装 Skill

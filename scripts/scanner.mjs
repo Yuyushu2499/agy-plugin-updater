@@ -6,6 +6,7 @@ import { auditPluginDir } from './auditor.mjs';
 import {
   expandHomePath,
   getPluginConfig,
+  isSameFsPath,
   loadConfig,
   normalizeRepoUrl,
   parseGithubRepo,
@@ -63,7 +64,7 @@ export function inspectLocalGitRepo(targetDir, options = {}) {
     // 保留原始路径
   }
 
-  if (requireRoot && toplevel !== resolvedTargetDir) {
+  if (requireRoot && !isSameFsPath(toplevel, resolvedTargetDir)) {
     return null;
   }
 
@@ -568,9 +569,9 @@ export function scanPlugins(options = {}) {
       try {
         sameAsGlobal =
           fs.existsSync(globalPluginsDir) &&
-          fs.realpathSync(candidate) === fs.realpathSync(globalPluginsDir);
+          isSameFsPath(fs.realpathSync(candidate), fs.realpathSync(globalPluginsDir));
       } catch {
-        sameAsGlobal = path.resolve(candidate) === path.resolve(globalPluginsDir);
+        sameAsGlobal = isSameFsPath(candidate, globalPluginsDir);
       }
       if (!sameAsGlobal) {
         workspacePluginsDir = candidate;

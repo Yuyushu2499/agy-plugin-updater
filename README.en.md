@@ -5,7 +5,7 @@ English | [简体中文](./README.md)
 An open-source checker, auditor, and safe updater for **Google Antigravity** third-party and custom locally installed plugins — filling the gap where Antigravity auto-updates official Marketplace plugins but leaves manually installed plugins unmanaged.
 
 - **1× Standard Quota & Zero Resident Base Tax**: This repository strictly contains **no** `agents/*.md`, `rules/`, `hooks.json`, or `mcp_config.json`. Everything runs on the default Agent at 1× quota (avoiding the 4× custom-agent multiplier in Antigravity `>= 1.5.17`) with zero persistent token overhead.
-- **Zero Runtime Dependencies**: Pure ESM built for Node.js >= 18 using only built-in Node modules, compatible with macOS, Linux, and Windows.
+- **Zero Runtime Dependencies**: Pure ESM built for Node.js >= 18 using only built-in Node modules. Verified on **macOS**; Linux and Windows are designed for cross-platform compatibility (untested on real machines yet).
 - **Dual-Form Distribution**: Mount natively as an Antigravity Plugin, install as a Skill via `npx skills add`, or run standalone from your terminal at 0 tokens.
 
 ---
@@ -29,18 +29,19 @@ An open-source checker, auditor, and safe updater for **Google Antigravity** thi
 
 ## Installation
 
-### 1. Native Antigravity Plugin (Recommended via Symlink)
+### 1. Native Antigravity Plugin (Recommended)
+
+**macOS (verified) / Linux (theoretically compatible)** — mount via symlink so repo updates stay in sync:
 
 ```bash
 git clone https://github.com/Yuyushu2499/agy-plugin-updater.git ~/projects/agy-plugin-updater
 ln -s ~/projects/agy-plugin-updater ~/.gemini/config/plugins/agy-plugin-updater
 ```
 
-Windows (PowerShell):
+**Windows (theoretically compatible, not yet tested on a real Windows machine)** — clone directly into the plugins directory to avoid symlink privilege requirements:
 
 ```powershell
-git clone https://github.com/Yuyushu2499/agy-plugin-updater.git "$HOME\projects\agy-plugin-updater"
-New-Item -ItemType SymbolicLink -Path "$HOME\.gemini\config\plugins\agy-plugin-updater" -Target "$HOME\projects\agy-plugin-updater"
+git clone https://github.com/Yuyushu2499/agy-plugin-updater.git "$HOME\.gemini\config\plugins\agy-plugin-updater"
 ```
 
 ### 2. Install Skill via `npx skills add`

@@ -7,6 +7,7 @@ import { auditPluginDir, diffAudits, RULES_WARN_BYTES } from '../scripts/auditor
 import {
   getPluginConfig,
   initConfigFile,
+  isSameFsPath,
   loadConfig,
   normalizeRepoUrl,
   parseGithubRepo,
@@ -39,6 +40,15 @@ describe('config.mjs — JSONC 解析、URL 规范化与配置覆盖', () => {
 
   it('无效 JSONC 抛出语法错误', () => {
     assert.throws(() => parseJsonc('{ "name": }'));
+  });
+
+  it('跨平台路径比较兼容 Windows 盘符大小写与斜杠差异', () => {
+    assert.equal(
+      isSameFsPath('c:/Users/Demo/.gemini/config/plugins/foo', 'C:\\Users\\Demo\\.gemini\\config\\plugins\\foo\\', 'win32'),
+      true,
+    );
+    assert.equal(isSameFsPath('/tmp/a', '/tmp/A', 'darwin'), false);
+    assert.equal(isSameFsPath('/tmp/a', '/tmp/a', 'darwin'), true);
   });
 
   it('规范化各类 Git 仓库 URL 并提取 GitHub owner/repo', () => {

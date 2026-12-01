@@ -18,6 +18,25 @@ export function expandHomePath(inputPath) {
 }
 
 /**
+ * 比较两个文件系统路径是否指向同一位置。
+ * Windows 下 `git rev-parse` 与 `fs.realpathSync` 可能出现斜杠或盘符大小写差异（如 `c:/` 与 `C:\`），
+ * 因此在 `win32` 平台统一规范化分隔符并忽略大小写。
+ *
+ * @param {string | null | undefined} pathA 路径 A
+ * @param {string | null | undefined} pathB 路径 B
+ * @param {NodeJS.Platform} [platform] 目标平台（默认当前平台，便于单测注入）
+ * @returns {boolean} 是否为同一路径
+ */
+export function isSameFsPath(pathA, pathB, platform = process.platform) {
+  if (!pathA || !pathB) return false;
+  if (platform === 'win32') {
+    const norm = (p) => p.replace(/\//g, '\\').replace(/\\+$/, '').toLowerCase();
+    return norm(pathA) === norm(pathB);
+  }
+  return path.resolve(pathA) === path.resolve(pathB);
+}
+
+/**
  * 解析带注释与尾随逗号的 JSONC 文本。
  * Antigravity 的 `plugin.json` / `plugins.json` 与用户手写配置常见注释及尾逗号，
  * 必须用字符级状态机剔除，避免误伤字符串字面量中的 `https://` 或逗号。
