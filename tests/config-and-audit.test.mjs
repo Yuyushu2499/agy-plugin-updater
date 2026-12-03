@@ -134,8 +134,8 @@ describe('config.mjs — JSONC 解析、URL 规范化与配置覆盖', () => {
   });
 });
 
-describe('auditor.mjs — 4x 风险、Hooks、MCP、Rules 体积体检与差异对比', () => {
-  it('识别纯净插件、4x 自定义 Agent、Hooks、MCP 与 rules 膨胀', () => {
+describe('auditor.mjs — 自定义 Agent、Hooks、MCP、Rules 体积体检与差异对比', () => {
+  it('识别纯净插件、自定义 Agent（仅 info）、Hooks、MCP 与 rules 膨胀', () => {
     const tmp = makeTempDir('agy-audit-');
     try {
       const cleanDir = path.join(tmp, 'clean-plugin');
@@ -144,14 +144,22 @@ describe('auditor.mjs — 4x 风险、Hooks、MCP、Rules 体积体检与差异�
 
       const cleanAudit = auditPluginDir(cleanDir);
       assert.equal(cleanAudit.riskLevel, 'safe');
-      assert.equal(cleanAudit.fourXRisk, false);
+      assert.equal(cleanAudit.hasAgents, false);
       assert.equal(cleanAudit.hasHooks, false);
       assert.equal(cleanAudit.hasMcp, false);
       assert.equal(cleanAudit.rulesTotalBytes, 0);
 
-      // 注入 4x agents/*.md、hooks.json、mcp_config.json 和大体积 rules/AGENTS.md
+      // 仅注入 agents/*.md：记录自定义 Agent，评级应为 info（不再评为 high 风险）
       fs.mkdirSync(path.join(cleanDir, 'agents'), { recursive: true });
       fs.writeFileSync(path.join(cleanDir, 'agents', 'custom-reviewer.md'), '# custom agent');
+
+      const agentOnlyAudit = auditPluginDir(cleanDir);
+      assert.equal(agentOnlyAudit.riskLevel, 'info');
+      assert.equal(agentOnlyAudit.hasAgents, true);
+      assert.equal(agentOnlyAudit.agentFiles.length, 1);
+      assert.equal(agentOnlyAudit.warnings.length, 0);
+
+      // 继续注入 hooks.json、mcp_config.json 和大体积 rules/AGENTS.md，评级升为 warn
       fs.writeFileSync(
         path.join(cleanDir, 'hooks.json'),
         JSON.stringify({ preToolUse: [{ command: 'echo hi' }] }),
@@ -167,15 +175,15 @@ describe('auditor.mjs — 4x 风险、Hooks、MCP、Rules 体积体检与差异�
       );
 
       const riskyAudit = auditPluginDir(cleanDir);
-      assert.equal(riskyAudit.riskLevel, 'high');
-      assert.equal(riskyAudit.fourXRisk, true);
+      assert.equal(riskyAudit.riskLevel, 'warn');
+      assert.equal(riskyAudit.hasAgents, true);
       assert.equal(riskyAudit.agentFiles.length, 1);
       assert.equal(riskyAudit.hasHooks, true);
       assert.equal(riskyAudit.hookCount, 1);
       assert.equal(riskyAudit.hasMcp, true);
       assert.deepEqual(riskyAudit.mcpServers, ['heavyMcp']);
       assert.ok(riskyAudit.rulesTotalBytes > RULES_WARN_BYTES);
-      assert.ok(riskyAudit.warnings.length >= 4);
+      assert.ok(riskyAudit.warnings.length >= 3);
 
       const diff = diffAudits(cleanAudit, riskyAudit);
       assert.deepEqual(diff.newlyAddedAgents, ['agents/custom-reviewer.md']);
@@ -184,6 +192,7 @@ describe('auditor.mjs — 4x 风险、Hooks、MCP、Rules 体积体检与差异�
       assert.ok(diff.rulesDeltaBytes > RULES_WARN_BYTES);
       assert.equal(diff.requiresRestart, true);
       assert.ok(diff.alerts.length >= 4);
+      assert.ok(diff.alerts.some((a) => a.includes('[自定义 Agent 变更]')));
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

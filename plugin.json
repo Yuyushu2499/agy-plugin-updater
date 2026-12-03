@@ -2,7 +2,7 @@
   "name": "agy-plugin-updater",
   "displayName": "AGY Plugin Updater",
   "version": "0.1.0",
-  "description": "Check, audit, and safely update third-party and custom Google Antigravity plugins (1x standard quota, zero resident base tax).",
+  "description": "Check, audit, and safely update third-party and custom Google Antigravity plugins (zero resident rules/Hooks/MCP base tax).",
   "author": {
     "name": "Yuyushu2499"
   },

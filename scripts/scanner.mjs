@@ -610,10 +610,14 @@ export function scanPlugins(options = {}) {
   }
 
   const bySourceType = {};
-  let fourXRiskCount = 0;
+  let customAgentsCount = 0;
+  let highRiskCount = 0;
+  let warnCount = 0;
   for (const p of plugins) {
     bySourceType[p.sourceType] = (bySourceType[p.sourceType] || 0) + 1;
-    if (p.audit?.fourXRisk) fourXRiskCount += 1;
+    if (p.audit?.hasAgents) customAgentsCount += 1;
+    if (p.audit?.riskLevel === 'high') highRiskCount += 1;
+    else if (p.audit?.riskLevel === 'warn') warnCount += 1;
   }
 
   return {
@@ -628,7 +632,9 @@ export function scanPlugins(options = {}) {
     summary: {
       total: plugins.length,
       bySourceType,
-      fourXRiskCount,
+      customAgentsCount,
+      highRiskCount,
+      warnCount,
     },
   };
 }

@@ -4,7 +4,7 @@
 
 面向 **Google Antigravity** 社区的开源插件巡检、体检与安全更新工具，专门填补 Antigravity **仅自动更新官方 Marketplace 插件、不更新本机手动安装的第三方/自定义插件** 的空白。
 
-- **1× 标准配额 & 0 常驻底座税**：本仓库严格**不包含**任何 `agents/*.md`、`rules/`、`hooks.json` 或 `mcp_config.json`，全部由默认 Agent 执行，绝不触发 Antigravity `>= 1.5.17` 自定义 Agent 4× 扣额，也不增加日常对话 Token 底座税。
+- **零常驻规则/Hooks/MCP 底座税**：本仓库严格**不包含**任何 `agents/*.md`、`rules/`、`hooks.json` 或 `mcp_config.json`，不增加日常对话常驻 Token 底座税，仅在调用时按需生效。
 - **零第三方运行时依赖**：基于 Node.js >= 18 纯 ESM 与内置标准库构建；已在 **macOS** 实机验证，Linux / Windows 按跨平台标准实现（理论兼容，尚未在真机实测）。
 - **双形态兼容**：同时支持作为 Antigravity 原生 Plugin 挂载、通过 `npx skills add` 安装为 Skill，或在终端以 0-Token CLI 独立运行。
 
@@ -17,13 +17,13 @@
    - **离线 CLI 兜底**：自动识别旧版数字目录名（如 `-1870732469773246571`）以及官方强特征（`gstatic.com` 图标、`author: Google LLC`、`extensions.com.google.antigravity`、`auth.json`），标记为 `suspected_marketplace` 并默认跳过。
 2. **精准来源分类（严格优先级）**
    `marketplace` → `suspected_marketplace` → `git_symlink` / `git_clone` → `local_repo_copy`（识别 `repo-meta.json` 的 `sourceRepoDir`） → `npm_copy`（强制以 `package.json.name` 查询 npm registry 并交叉校验 `repository` URL 防同名误判） → `github_copy` → `local_custom`。
-3. **4× 风险与底座税体检（`audit`）**
-   纯本地 0 网络扫描：`agents/*.md`（4× 配额风险）、`hooks.json`、`mcp_config.json` / `mcpServers`、`rules/AGENTS.md` 字节大小与 `plugin.json` JSONC 合法性。
+3. **扩展组件与底座税体检（`audit`）**
+   纯本地 0 网络扫描：`agents/*.md`（自定义 Agent）、`hooks.json`、`mcp_config.json` / `mcpServers`、`rules/AGENTS.md` 字节大小与 `plugin.json` JSONC 合法性。
 4. **安全更新红线（`update`）**
    - 拒绝无参数全量盲更，必须显式传入插件目录名；
    - 支持 `--dry-run` 仅打印拟执行命令，不改任何文件；
    - Git 仓库仅允许 `git pull --ff-only`，遇到脏工作区、detached HEAD 或分支分叉一律拒绝；
-   - 更新后自动复检 `plugin.json` 合法性并运行 `audit` 差异对比，及时捕获上游新引入的 4× Agent、Hooks、MCP 或规则膨胀。
+   - 更新后自动复检 `plugin.json` 合法性并运行 `audit` 差异对比，及时捕获上游新引入的自定义 Agent、Hooks、MCP 或规则膨胀。
 
 ---
 
@@ -50,7 +50,7 @@ git clone https://github.com/Yuyushu2499/agy-plugin-updater.git "$HOME\.gemini\c
 npx skills add Yuyushu2499/agy-plugin-updater
 ```
 
-安装后即可在 Antigravity 对话中直接说：“帮我检查并更新本机第三方插件”或“体检已装插件的 4x 风险”。
+安装后即可在 Antigravity 对话中直接说：“帮我检查并更新本机第三方插件”或“体检已装插件的自定义 Agent、Hooks、MCP 与规则体积”。
 
 ### 3. 独立 CLI（0-Token 终端运行）
 
@@ -72,7 +72,7 @@ agy-plugin-updater scan
 | 子命令 | 网络访问 | 说明 |
 | --- | --- | --- |
 | `scan` | 0 网络（纯本地） | 扫描 `~/.gemini/config/plugins/`、工作区 `.agents/plugins/` 与 `plugins.json`，完成来源分类与基础体检 |
-| `audit [dirs...]` | 0 网络（纯本地） | 深度体检 `agents/*.md`（4× 风险）、Hooks、MCP 与 `rules/` 字节大小 |
+| `audit [dirs...]` | 0 网络（纯本地） | 深度体检自定义 Agent（`agents/*.md`）、Hooks、MCP、`rules/` 字节大小与 `plugin.json` 合法性 |
 | `check [dirs...]` | 只读远端比对 | 执行 Git `ls-remote` / ahead-behind、npm registry 与 GitHub Releases/Tags 版本比对 |
 | `update <dirs...>` | 按需拉取 | 仅更新显式指定的插件；支持 `--dry-run` 预演，更新后自动复跑 `plugin.json` 与 `audit` 校验 |
 | `init-config` | 0 网络（纯本地） | 生成本地覆盖表模板（支持 `--stdout` 预览与 `--force` 覆盖） |
@@ -87,7 +87,7 @@ agy-plugin-updater scan --json
 # 2. 传入官方 Marketplace 目录名进行只读更新检查
 agy-plugin-updater check --marketplace-dirs context7,gdrive,gmail
 
-# 3. 体检全部插件的 4x 与底座税风险
+# 3. 体检全部插件的自定义 Agent、Hooks、MCP 与规则体积
 agy-plugin-updater audit
 
 # 4. 先预演更新命令，再安全快进指定插件

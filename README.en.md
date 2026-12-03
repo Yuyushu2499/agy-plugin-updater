@@ -4,7 +4,7 @@ English | [简体中文](./README.md)
 
 An open-source checker, auditor, and safe updater for **Google Antigravity** third-party and custom locally installed plugins — filling the gap where Antigravity auto-updates official Marketplace plugins but leaves manually installed plugins unmanaged.
 
-- **1× Standard Quota & Zero Resident Base Tax**: This repository strictly contains **no** `agents/*.md`, `rules/`, `hooks.json`, or `mcp_config.json`. Everything runs on the default Agent at 1× quota (avoiding the 4× custom-agent multiplier in Antigravity `>= 1.5.17`) with zero persistent token overhead.
+- **Zero Resident Rules / Hooks / MCP Base Tax**: This repository strictly contains **no** `agents/*.md`, `rules/`, `hooks.json`, or `mcp_config.json`, adding zero persistent token overhead to everyday conversations.
 - **Zero Runtime Dependencies**: Pure ESM built for Node.js >= 18 using only built-in Node modules. Verified on **macOS**; Linux and Windows are designed for cross-platform compatibility (untested on real machines yet).
 - **Dual-Form Distribution**: Mount natively as an Antigravity Plugin, install as a Skill via `npx skills add`, or run standalone from your terminal at 0 tokens.
 
@@ -18,12 +18,12 @@ An open-source checker, auditor, and safe updater for **Google Antigravity** thi
 2. **Strict Source Classification Priority**
    `marketplace` → `suspected_marketplace` → `git_symlink` / `git_clone` → `local_repo_copy` (via `repo-meta.json` `sourceRepoDir`) → `npm_copy` (queries npm registry strictly by `package.json.name` and cross-checks `repository` URL to prevent false matches with unrelated packages) → `github_copy` → `local_custom`.
 3. **Security & Base-Tax Audit (`audit`)**
-   Pure local, zero-network inspection of `agents/*.md` (4× quota risk), `hooks.json`, `mcp_config.json` / `mcpServers`, `rules/AGENTS.md` byte size, and `plugin.json` JSONC validity.
+   Pure local, zero-network inspection of `agents/*.md` (custom agents), `hooks.json`, `mcp_config.json` / `mcpServers`, `rules/AGENTS.md` byte size, and `plugin.json` JSONC validity.
 4. **Safe Update Guardrails (`update`)**
    - Refuses blind bulk updates with no arguments — explicit plugin directory names are required.
    - Supports `--dry-run` to preview planned commands without mutating files.
    - Git updates strictly use `git pull --ff-only`; dirty worktrees, detached HEADs, and diverged branches are refused.
-   - Automatically validates `plugin.json` (JSONC) and diffs `audit` before/after each update to catch newly introduced 4× agents, Hooks, MCP servers, or rules bloat.
+   - Automatically validates `plugin.json` (JSONC) and diffs `audit` before/after each update to catch newly introduced custom agents, Hooks, MCP servers, or rules bloat.
 
 ---
 
@@ -69,7 +69,7 @@ Every subcommand supports `--json` for machine-readable output alongside human-r
 | Command | Network | Description |
 | --- | --- | --- |
 | `scan` | Offline (0 network) | Scan `~/.gemini/config/plugins/`, workspace `.agents/plugins/`, and `plugins.json` with source classification |
-| `audit [dirs...]` | Offline (0 network) | Inspect 4× risk (`agents/*.md`), Hooks, MCP servers, and `rules/` byte size |
+| `audit [dirs...]` | Offline (0 network) | Inspect custom agents (`agents/*.md`), Hooks, MCP servers, `rules/` byte size, and `plugin.json` validity |
 | `check [dirs...]` | Read-only remote | Compare versions via Git `ls-remote`/ahead-behind, npm registry, and GitHub Releases/Tags |
 | `update <dirs...>` | Pull / custom cmd | Safely update explicitly named plugins (`--dry-run` supported) with post-update `plugin.json` & `audit` diff verification |
 | `init-config` | Offline (0 network) | Generate starter `plugin-updater.json` (`--stdout`, `--force`) |
@@ -83,7 +83,7 @@ agy-plugin-updater scan --json
 # Read-only update check skipping known Marketplace dirs
 agy-plugin-updater check --marketplace-dirs context7,gdrive,gmail
 
-# Audit 4x quota and base-tax risks
+# Audit custom agents, Hooks, MCP servers, rules bloat, and plugin.json validity
 agy-plugin-updater audit
 
 # Preview then apply a safe fast-forward update

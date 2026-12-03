@@ -1,11 +1,11 @@
 ---
 name: plugin-updater
-description: Check, audit, and safely update third-party or custom Google Antigravity plugins installed locally (git symlinks, git clones, local repo copies, npm copies, GitHub copies). Use when the user asks to check plugin updates, audit 4x custom agent / hooks / MCP / rules bloat risks, or update manually installed Antigravity plugins. Never modifies official Marketplace plugins.
+description: Check, audit, and safely update third-party or custom Google Antigravity plugins installed locally (git symlinks, git clones, local repo copies, npm copies, GitHub copies). Use when the user asks to check plugin updates, audit custom agents / hooks / MCP / rules bloat and plugin.json validity, or update manually installed Antigravity plugins. Never modifies official Marketplace plugins.
 ---
 
 # AGY Plugin Updater (`plugin-updater`)
 
-本 Skill 由默认 Agent 按 **1× 标准配额** 执行，**零常驻规则/Hooks/MCP 底座税**，专门用于巡检、体检与安全更新用户本机手动安装的第三方或自定义 Antigravity 插件。
+本 Skill **零常驻规则/Hooks/MCP 底座税**，专门用于巡检、体检与安全更新用户本机手动安装的第三方或自定义 Antigravity 插件，并在更新后自动审计自定义 Agent、Hooks、MCP、规则体积膨胀与 `plugin.json` 合法性。
 
 > 脚本入口定位优先级：
 > 1. 若全局已安装 CLI：`agy-plugin-updater`
@@ -33,7 +33,7 @@ description: Check, audit, and safely update third-party or custom Google Antigr
    - 如仅需本地 0 网络摸底或安全体检，可先运行 `scan --json` 或 `audit --json`。
    - 注意：`npm_copy` 插件会严格使用 `package.json.name` 查询 npm registry 并交叉校验 `repository` URL，若返回 `npm_repo_mismatch`，须如实向用户预警，不可强行更新。
 3. **定时巡检（`/schedule`）短路出口**：
-   - 若为定时巡检或只读检查请求：整理状态摘要（可更新项、4× 风险项、异常项），直接输出精简 Markdown 报告并**立即结束**，禁止进入第三、四步。
+   - 若为定时巡检或只读检查请求：整理状态摘要（可更新项、底座税/配置告警项、异常项），直接输出精简 Markdown 报告并**立即结束**，禁止进入第三、四步。
 
 ### 第二步：变更日志与风险摘要
 
@@ -44,7 +44,7 @@ description: Check, audit, and safely update third-party or custom Google Antigr
    - 如信息不足，可用 `search_web` 检索对应仓库最新 Release 说明。
 2. 重点提炼三类高价值信息（每个插件 1~3 条要点）：
    - **破坏性变更（Breaking Changes）**与配置迁移要求；
-   - **4× 配额与底座税风险**：是否新增 `agents/*.md`（自定义 Agent 4× 扣额）、`hooks.json`、`mcp_config.json` 或大幅扩充 `rules/`；
+   - **扩展组件与底座税变更**：是否新增 `agents/*.md`（自定义 Agent）、`hooks.json`、`mcp_config.json` 或大幅扩充 `rules/`；
    - **安全与兼容性变更**（Node 版本、权限要求、CLI 参数变动等）。
 
 ### 第三步：展示对比表并由用户多选确认
@@ -69,7 +69,7 @@ description: Check, audit, and safely update third-party or custom Google Antigr
    - 更新完成后脚本会自动校验 `plugin.json`（JSONC 合法性）并复跑 `audit`，输出 `auditDiff`。
 3. 汇报最终结果：
    - 展示每个插件的升级前后版本/SHA、`pluginJsonValid` 状态；
-   - 若 `auditDiff.alerts` 非空（例如新引入 `agents/*.md` 4× 风险、新增 Hooks/MCP 或 `rules/` 膨胀），**必须醒目标红提醒用户**；
+   - 若 `auditDiff.alerts` 非空（例如新引入 `agents/*.md` 自定义 Agent、新增 Hooks/MCP、`rules/` 膨胀或 `plugin.json` 损坏），**必须醒目提醒用户**；
    - 给出明确的**生效提示**：
      - 新增或修改的 **Skill / 脚本** 将在**下一轮对话**生效；
      - 涉及 **Hooks 或 MCP 配置** 的变更，需要**重新开启会话或重启 Antigravity** 才会生效。

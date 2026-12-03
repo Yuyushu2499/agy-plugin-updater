@@ -107,7 +107,7 @@ function extractMcpServerNames(data) {
 /**
  * 对单个插件目录执行纯本地 0 网络安全与底座税体检。
  * 重点检查：
- * 1. `agents/*.md`（Antigravity >= 1.5.17 自定义 Agent 触发 4x 配额消耗风险）
+ * 1. `agents/*.md`（自定义 Agent 扫描与变更追踪）
  * 2. `hooks.json` / `hooks/hooks.json`（拦截生命周期与重开会话要求）
  * 3. `mcp_config.json` / `mcp.json` / `plugin.json.mcpServers`（MCP 工具底座税）
  * 4. `rules/` 目录及 `rules/AGENTS.md` 等常驻规则字节大小
@@ -119,7 +119,7 @@ function extractMcpServerNames(data) {
  *   pluginJsonExists: boolean,
  *   pluginJsonValid: boolean,
  *   pluginJsonError: string | null,
- *   fourXRisk: boolean,
+ *   hasAgents: boolean,
  *   agentFiles: Array<{ relativePath: string, bytes: number }>,
  *   hasHooks: boolean,
  *   hooksFiles: string[],
@@ -147,14 +147,9 @@ export function auditPluginDir(pluginDir) {
     warnings.push(`plugin.json 解析失败: ${pluginJsonError}`);
   }
 
-  // 1. 4x 配额风险：扫描 agents/*.md
+  // 1. 自定义 Agent 扫描：记录 agents/*.md，方便追踪包含或新增的自定义 Agent
   const agentFiles = collectFilesRecursive(pluginDir, 'agents', '.md');
-  const fourXRisk = agentFiles.length > 0;
-  if (fourXRisk) {
-    warnings.push(
-      `检测到 ${agentFiles.length} 个自定义 Agent (${agentFiles.map((f) => f.relativePath).join(', ')})，存在 4x 配额消耗风险`,
-    );
-  }
+  const hasAgents = agentFiles.length > 0;
 
   // 2. Hooks 检测
   const candidateHookPaths = ['hooks.json', 'hooks/hooks.json'];
@@ -222,11 +217,11 @@ export function auditPluginDir(pluginDir) {
 
   // 综合风险评级
   let riskLevel = 'safe';
-  if (fourXRisk || (pluginJsonExists && !pluginJsonValid)) {
+  if (pluginJsonExists && !pluginJsonValid) {
     riskLevel = 'high';
   } else if (hasHooks || hasMcp || rulesTotalBytes > RULES_WARN_BYTES) {
     riskLevel = 'warn';
-  } else if (rulesTotalBytes > 0) {
+  } else if (hasAgents || rulesTotalBytes > 0) {
     riskLevel = 'info';
   }
 
@@ -235,7 +230,7 @@ export function auditPluginDir(pluginDir) {
     pluginJsonExists,
     pluginJsonValid,
     pluginJsonError,
-    fourXRisk,
+    hasAgents,
     agentFiles,
     hasHooks,
     hooksFiles,
@@ -252,7 +247,7 @@ export function auditPluginDir(pluginDir) {
 }
 
 /**
- * 对比插件更新前后的体检结果，识别新引入的 4x 风险、Hooks、MCP 或规则体积膨胀。
+ * 对比插件更新前后的体检结果，识别新引入的自定义 Agent、Hooks、MCP 或规则体积膨胀。
  *
  * @param {ReturnType<typeof auditPluginDir>} before 更新前体检报告
  * @param {ReturnType<typeof auditPluginDir>} after 更新后体检报告
@@ -291,7 +286,7 @@ export function diffAudits(before, after) {
   }
   if (newlyAddedAgents.length > 0) {
     alerts.push(
-      `[高危 4x 风险] 更新新引入自定义 Agent: ${newlyAddedAgents.join(', ')}`,
+      `[自定义 Agent 变更] 更新新引入自定义 Agent: ${newlyAddedAgents.join(', ')}`,
     );
   }
   if (newlyAddedHooks.length > 0) {

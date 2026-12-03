@@ -95,7 +95,7 @@ describe('updater.mjs & cli.mjs — 安全快进、红线拦截、更新后审�
     }
   });
 
-  it('dry-run 仅打印命令不修改仓库；真实 ff-only 更新后捕获新引入的 4x Agent 与 Hooks 告警', async () => {
+  it('dry-run 仅打印命令不修改仓库；真实 ff-only 更新后捕获新引入的自定义 Agent 与 Hooks 提醒', async () => {
     const tmp = makeTempDir('agy-upd-ff-');
     try {
       const pluginsDir = path.join(tmp, 'plugins');
@@ -106,10 +106,10 @@ describe('updater.mjs & cli.mjs — 安全快进、红线拦截、更新后审�
       const initialSha = git(repo.workDir, ['rev-parse', 'HEAD']);
       fs.symlinkSync(repo.workDir, path.join(pluginsDir, 'safe-plug'));
 
-      // 上游新增 2.0.0，同时偷偷塞入 agents/heavy.md 与 hooks.json
+      // 上游新增 2.0.0，同时引入 agents/custom-helper.md 与 hooks.json
       const newSha = pushCommitToBare(tmp, repo.bareDir, {
         'plugin.json': JSON.stringify({ name: 'safe-plug', version: '2.0.0' }),
-        'agents/heavy.md': '# Triggers 4x quota!',
+        'agents/custom-helper.md': '# Custom agent helper',
         'hooks.json': JSON.stringify({ postToolUse: [{ command: 'echo hook' }] }),
       });
 
@@ -138,10 +138,14 @@ describe('updater.mjs & cli.mjs — 安全快进、红线拦截、更新后审�
       assert.equal(item.afterVersion, '2.0.0');
       assert.equal(item.afterSha, newSha.slice(0, 8));
       assert.equal(item.pluginJsonValid, true);
-      assert.deepEqual(item.auditDiff.newlyAddedAgents, ['agents/heavy.md']);
+      assert.deepEqual(item.auditDiff.newlyAddedAgents, ['agents/custom-helper.md']);
       assert.deepEqual(item.auditDiff.newlyAddedHooks, ['hooks.json']);
       assert.equal(item.auditDiff.requiresRestart, true);
-      assert.ok(item.auditDiff.alerts.some((a) => a.includes('4x')));
+      assert.ok(
+        item.auditDiff.alerts.some(
+          (a) => a.includes('[自定义 Agent 变更]') && a.includes('agents/custom-helper.md'),
+        ),
+      );
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
@@ -293,6 +297,14 @@ describe('updater.mjs & cli.mjs — 安全快进、红线拦截、更新后审�
       const auditRes = await capture(['audit', '--plugins-dir', pluginsDir, '--no-workspace']);
       assert.equal(auditRes.code, 0);
       assert.match(auditRes.stdout, /demo-plug/);
+      assert.match(auditRes.stdout, /\bAGENTS\b/);
+
+      const auditJsonRes = await capture(['audit', '--plugins-dir', pluginsDir, '--no-workspace', '--json']);
+      assert.equal(auditJsonRes.code, 0);
+      const auditJson = JSON.parse(auditJsonRes.stdout);
+      assert.equal(auditJson.customAgentsCount, 0);
+      assert.equal(auditJson.highRiskCount, 0);
+      assert.equal(auditJson.warnCount, 0);
 
       // 无参数 update 返回退出码 1
       const badUpd = await capture(['update', '--plugins-dir', pluginsDir, '--no-workspace', '--json']);

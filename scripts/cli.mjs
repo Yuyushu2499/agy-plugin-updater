@@ -206,14 +206,14 @@ export function parseCliArgs(argv) {
  */
 function buildHelpText() {
   return `agy-plugin-updater v${readSelfVersion()}
-检查、体检并安全更新 Google Antigravity 本机第三方/自定义插件（1x 标准配额，0 外部依赖）
+检查、体检并安全更新 Google Antigravity 本机第三方/自定义插件（零常驻底座税，0 外部依赖）
 
 用法:
   agy-plugin-updater <command> [targets...] [options]
 
 子命令:
   scan                  纯本地 0 网络扫描已安装插件与来源分类
-  audit [dirs...]       纯本地 0 网络体检 4x 风险 (agents/*.md)、Hooks、MCP 与 rules 体积
+  audit [dirs...]       纯本地 0 网络体检自定义 Agent (agents/*.md)、Hooks、MCP 与 rules 体积
   check [dirs...]       只读远端版本比对（Git ls-remote / npm / GitHub Releases）
   update <dirs...>      安全更新显式指定的插件（拒绝无参数全量盲更，支持 --dry-run）
   init-config           生成 ~/.gemini/config/plugin-updater.json 初始配置模板
@@ -246,11 +246,7 @@ function renderScanText(scan) {
     return `未在 ${scan.globalPluginsDir} 中发现任何插件。`;
   }
   const rows = scan.plugins.map((p) => {
-    const risk = p.audit?.fourXRisk
-      ? '4x-HIGH'
-      : p.audit?.riskLevel
-        ? p.audit.riskLevel.toUpperCase()
-        : '-';
+    const risk = p.audit?.riskLevel ? p.audit.riskLevel.toUpperCase() : '-';
     const ver = p.version || p.git?.shortSha || '-';
     const note = p.git?.isDirty
       ? `dirty(${p.git.dirtyCount})`
@@ -263,7 +259,7 @@ function renderScanText(scan) {
   });
 
   const table = formatTable(['DIR', 'SCOPE', 'SOURCE', 'VERSION', 'AUDIT', 'NOTES'], rows);
-  const summary = `共发现 ${scan.summary.total} 个插件 | 4x 风险: ${scan.summary.fourXRiskCount}`;
+  const summary = `共发现 ${scan.summary.total} 个插件 | 含自定义 Agent: ${scan.summary.customAgentsCount} | 高风险: ${scan.summary.highRiskCount} | 告警: ${scan.summary.warnCount}`;
   return `${table}\n\n${summary}`;
 }
 
@@ -285,14 +281,14 @@ function renderAuditText(plugins) {
     return [
       p.dirName,
       a.riskLevel.toUpperCase(),
-      a.fourXRisk ? `YES(${a.agentFiles.length})` : 'no',
+      a.hasAgents ? `YES(${a.agentFiles.length})` : 'no',
       a.hasHooks ? `YES(${a.hookCount})` : 'no',
       a.hasMcp ? `YES(${a.mcpServers.length || a.mcpFiles.length})` : 'no',
       `${a.rulesTotalBytes} B`,
       a.warnings.join(' | '),
     ];
   });
-  return formatTable(['DIR', 'RISK', '4X-AGENTS', 'HOOKS', 'MCP', 'RULES', 'WARNINGS'], rows);
+  return formatTable(['DIR', 'RISK', 'AGENTS', 'HOOKS', 'MCP', 'RULES', 'WARNINGS'], rows);
 }
 
 /**
@@ -440,7 +436,9 @@ export async function runCli(argv, io = {}) {
     const report = {
       auditedAt: new Date().toISOString(),
       total: selected.length,
-      fourXRiskCount: selected.filter((p) => p.audit?.fourXRisk).length,
+      customAgentsCount: selected.filter((p) => p.audit?.hasAgents).length,
+      highRiskCount: selected.filter((p) => p.audit?.riskLevel === 'high').length,
+      warnCount: selected.filter((p) => p.audit?.riskLevel === 'warn').length,
       plugins: selected.map((p) => ({
         dirName: p.dirName,
         pluginName: p.pluginName,
